@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id              String                @id @default(uuid())
+  name            String?
+  initialHash     String?               // NEW: Stores the document's hash at upload (unsigned)
+  hash            String                // This field will be updated with each signature (final/current hash)
+  filePath        String
+  documentViewUrl String
+  orgId           String                // New column for organization ID (from .env)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+ // NEW
+  creatorName     String?
+  creatorEmail    String?
+
+  // Relation to signatories/recipients
+  recipients      DocumentRecipient[]
+
+   // 🔑 Indexes for fast verification lookups and future checks
+  @@index([hash],        map: "idx_document_hash")
+  @@index([initialHash], map: "idx_document_initialhash")
+
+}
+
+model DocumentRecipient {
+  id                   Int      @id @default(autoincrement())
+  documentId           String
+  recipientId          String
+  name                 String
+  email                String
+  cid                  String
+  order                Int?     
+  // Store signature placeholder coordinates as JSON in one column.
+  signatureCoordinates Json?
+  // Fields for digital signature data and update-final API
+  signature            String?  
+  signedAt             DateTime? 
+  deniedAt   DateTime? // Add this field
+  holderDid            String?  
+  publicKeyBase58      String?  
+
+  // NEW: Store the document hash immediately after this signatory signs.
+
+  documentHash         String?  
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  document             Document @relation(fields: [documentId], references: [id])
+
+  // 🔑 Helpful indexes for common paths (load recipients by doc, by order, etc.)
+  @@index([documentId],            map: "idx_rec_documentId")
+  @@index([documentId, order],     map: "idx_rec_doc_order")
+  @@index([recipientId, documentId], map: "idx_rec_recipient_document")
+  @@index([holderDid],             map: "idx_rec_holderDid")
+  
+}

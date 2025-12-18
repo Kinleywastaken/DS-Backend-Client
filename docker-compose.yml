@@ -1,0 +1,27 @@
+version: "3.4"
+
+services:
+ ds-holderdid:
+  container_name: ds-holderdid
+  image: ${IMAGE_NAME}
+  ports:
+    - "4005:4005"
+  env_file:
+    - .env
+  depends_on:
+    - db
+
+ db:
+  image: postgres:latest
+  volumes:
+    - ./docker/volumes/postgres-data:/postgres/postgres-data:z
+  ports:
+    - ${ds_holderdid_db_port}:5432
+  healthcheck:
+   test: ["CMD", "pg_isready", "-q", "-d", "postgres", "-U", "root"]
+   timeout: 45s
+   interval: 10s
+   retries: 10
+  restart: always
+  env_file:
+    - .env
